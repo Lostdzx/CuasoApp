@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contabilidad Croissants</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --primary-color: #373669;
+            --secondary-color: #420002;
+            --light-color: #f5f5f5;
+            --dark-color: #333;
+            --gray-color: #e0e0e0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--light-color);
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 0;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        header h1 {
+            text-align: center;
+            font-size: 24px;
+        }
+        
+        nav {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        nav button {
+            background-color: white;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 10px 20px;
+            margin: 0 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        
+        nav button:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        nav button.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            background-color: white;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        h2 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--gray-color);
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--gray-color);
+            border-radius: 4px;
+        }
+        
+        button {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        button:hover {
+            background-color: #5a0003;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        table th, table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--gray-color);
+        }
+        
+        table th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .actions button {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        
+        .btn-edit {
+            background-color: #4CAF50;
+        }
+        
+        .btn-delete {
+            background-color: #f44336;
+        }
+        
+        .total-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: var(--gray-color);
+            border-radius: 5px;
+        }
+        
+        .total-section h3 {
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+        
+        .history-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .history-modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 5px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .close-modal {
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .croissant-list {
+            margin-top: 20px;
+        }
+        
+        .croissant-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid var(--gray-color);
+        }
+        
+        .croissant-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .ingredient-list {
+            margin-top: 10px;
+        }
+        
+        .ingredient-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+        }
+        
+        .success-message {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .success-message.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Contabilidad Croissants</h1>
+        </div>
+    </header>
+    
+    <div class="container">
+        <nav>
+            <button id="tab-ingredients" class="active">Ingredientes y Tipos</button>
+            <button id="tab-croissants">Croissants</button>
+            <button id="tab-reports">Estado de Cuenta</button>
+        </nav>
+        
+        <!-- Tab 1: Ingredientes y Tipos -->
+        <div id="content-ingredients" class="tab-content active">
+            <div class="success-message" id="ingredient-success"></div>
+            
+            <h2>Gestión de Ingredientes</h2>
+            <div class="form-group">
+                <label for="ingredient-name">Nombre del Ingrediente:</label>
+                <input type="text" id="ingredient-name">
+            </div>
+            <div class="form-group">
+                <label for="ingredient-cost">Costo por Unidad:</label>
+                <input type="number" id="ingredient-cost" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+                <label for="ingredient-unit">Unidad de Medida:</label>
+                <input type="text" id="ingredient-unit" placeholder="Ej: kg, litros, unidades">
+            </div>
+            <button id="add-ingredient">Añadir Ingrediente</button>
+            
+            <h3>Lista de Ingredientes</h3>
+            <table id="ingredients-table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Costo</th>
+                        <th>Unidad</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="ingredients-list">
+                    <!-- Los ingredientes se cargarán aquí dinámicamente -->
+                </tbody>
+            </table>
+            
+            <h2>Gestión de Tipos de Croissant</h2>
+            <div class="form-group">
+                <label for="croissant-type">Nombre del Tipo:</label>
+                <input type="text" id="croissant-type">
+            </div>
+            <div class="form-group">
+                <label for="croissant-price">Precio de Venta:</label>
+                <input type="number" id="croissant-price" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+                <label for="croissant-utilities">Gastos por Luz y Gas:</label>
+                <input type="number" id="croissant-utilities" step="0.01" min="0" value="0">
+            </div>
+            
+            <h3>Ingredientes para este Tipo</h3>
+            <div id="croissant-ingredients">
+                <!-- Los ingredientes disponibles se añadirán aquí -->
+            </div>
+            <button id="add-croissant-type">Añadir Tipo de Croissant</button>
+            
+            <h3>Lista de Tipos de Croissant</h3>
+            <table id="croissant-types-table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Precio</th>
+                        <th>Gastos</th>
+                        <th>Ingredientes</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="croissant-types-list">
+                    <!-- Los tipos de croissant se cargarán aquí dinámicamente -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Tab 2: Croissants -->
+        <div id="content-croissants" class="tab-content">
+            <div class="success-message" id="croissant-success"></div>
+            
+            <h2>Gestión de Producción</h2>
+            <div class="croissant-controls">
+                <div class="form-group">
+                    <label for="croissant-type-select">Tipo de Croissant:</label>
+                    <select id="croissant-type-select">
+                        <option value="">Selecciona un tipo</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="croissant-quantity">Cantidad:</label>
+                    <input type="number" id="croissant-quantity" min="1" value="1">
+                </div>
+                <button id="add-croissant">Añadir Croissants</button>
+                <button id="clear-croissants">Limpiar Todo</button>
+                <button id="show-history">Historial</button>
+            </div>
+            
+            <div class="croissant-list" id="croissant-list">
+                <!-- Los croissants añadidos se mostrarán aquí -->
+            </div>
+            
+            <div class="total-section">
+                <h3>Resumen Total</h3>
+                <div id="total-summary">
+                    <!-- El resumen total se mostrará aquí -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tab 3: Estado de Cuenta -->
+        <div id="content-reports" class="tab-content">
+            <h2>Estado de Cuenta</h2>
+            <div class="form-group">
+                <label for="report-date">Selecciona una fecha:</label>
+                <input type="date" id="report-date">
+            </div>
+            <button id="generate-report">Generar Reporte</button>
+            <button id="download-pdf" style="display:none;">Descargar PDF</button>
+            
+            <div id="report-content">
+                <!-- El contenido del reporte se mostrará aquí -->
+            </div>
+        </div>
+        
+        <!-- Modal para Historial -->
+        <div id="history-modal" class="history-modal">
+            <div class="modal-content">
+                <span class="close-modal" id="close-history">&times;</span>
+                <h2>Historial de Cambios</h2>
+                <div id="history-content">
+                    <!-- El historial se cargará aquí -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyBZWPwjEty4C80eWsdsn7etC2zxzCX9b-o",
+            authDomain: "quaso-1a9b9.firebaseapp.com",
+            databaseURL: "https://quaso-1a9b9-default-rtdb.firebaseio.com",
+            projectId: "quaso-1a9b9",
+            storageBucket: "quaso-1a9b9.firebasestorage.app",
+            messagingSenderId: "301290312823",
+            appId: "1:301290312823:web:e2c4b4e70ba142faa8e272"
+        };
+
+        // Inicializar Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const realtimeDb = firebase.database();
+
+        // Variables globales
+        let ingredients = [];
+        let croissantTypes = [];
+        let currentCroissants = [];
+        let editingIngredientId = null;
+        let editingCroissantTypeId = null;
+
+        // Navegación entre pestañas
+        document.getElementById('tab-ingredients').addEventListener('click', () => {
+            switchTab('ingredients');
+        });
+        
+        document.getElementById('tab-croissants').addEventListener('click', () => {
+            switchTab('croissants');
+            loadCroissantTypesSelect();
+        });
+        
+        document.getElementById('tab-reports').addEventListener('click', () => {
+            switchTab('reports');
+        });
+
+        function switchTab(tabName) {
+            // Ocultar todas las pestañas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Mostrar la pestaña seleccionada
+            document.getElementById(`content-${tabName}`).classList.add('active');
+            
+            // Actualizar botones de navegación
+            document.querySelectorAll('nav button').forEach(button => {
+                button.classList.remove('active');
+            });
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+
+        // Funciones para ingredientes
+        document.getElementById('add-ingredient').addEventListener('click', addIngredient);
+        
+        function addIngredient() {
+            const name = document.getElementById('ingredient-name').value;
+            const cost = parseFloat(document.getElementById('ingredient-cost').value);
+            const unit = document.getElementById('ingredient-unit').value;
+            
+            if (!name || isNaN(cost) || !unit) {
+                showMessage('ingredient-success', 'Por favor completa todos los campos', 'error');
+                return;
+            }
+            
+            const ingredient = {
+                name,
+                cost,
+                unit,
+                createdAt: new Date()
+            };
+            
+            if (editingIngredientId) {
+                // Actualizar ingrediente existente
+                db.collection('ingredients').doc(editingIngredientId).update(ingredient)
+                    .then(() => {
+                        showMessage('ingredient-success', 'Ingrediente actualizado correctamente');
+                        resetIngredientForm();
+                        loadIngredients();
+                    })
+                    .catch(error => {
+                        console.error('Error al actualizar ingrediente:', error);
+                        showMessage('ingredient-success', 'Error al actualizar ingrediente', 'error');
+                    });
+            } else {
+                // Añadir nuevo ingrediente
+                db.collection('ingredients').add(ingredient)
+                    .then(() => {
+                        showMessage('ingredient-success', 'Ingrediente añadido correctamente');
+                        resetIngredientForm();
+                        loadIngredients();
+                    })
+                    .catch(error => {
+                        console.error('Error al añadir ingrediente:', error);
+                        showMessage('ingredient-success', 'Error al añadir ingrediente', 'error');
+                    });
+            }
+        }
+        
+        function resetIngredientForm() {
+            document.getElementById('ingredient-name').value = '';
+            document.getElementById('ingredient-cost').value = '';
+            document.getElementById('ingredient-unit').value = '';
+            editingIngredientId = null;
+            document.getElementById('add-ingredient').textContent = 'Añadir Ingrediente';
+        }
+        
+        function loadIngredients() {
+            db.collection('ingredients').orderBy('createdAt', 'desc').get()
+                .then(snapshot => {
+                    ingredients = [];
+                    const ingredientsList = document.getElementById('ingredients-list');
+                    ingredientsList.innerHTML = '';
+                    
+                    snapshot.forEach(doc => {
+                        const ingredient = {
+                            id: doc.id,
+                            ...doc.data()
+                        };
+                        ingredients.push(ingredient);
+                        
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${ingredient.name}</td>
+                            <td>$${ingredient.cost.toFixed(2)}</td>
+                            <td>${ingredient.unit}</td>
+                            <td class="actions">
+                                <button class="btn-edit" onclick="editIngredient('${ingredient.id}')">Editar</button>
+                                <button class="btn-delete" onclick="deleteIngredient('${ingredient.id}')">Eliminar</button>
+                            </td>
+                        `;
+                        ingredientsList.appendChild(row);
+                    });
+                    
+                    // Actualizar la lista de ingredientes para los tipos de croissant
+                    updateCroissantIngredientsList();
+                })
+                .catch(error => {
+                    console.error('Error al cargar ingredientes:', error);
+                });
+        }
+        
+        function editIngredient(id) {
+            const ingredient = ingredients.find(i => i.id === id);
+            if (ingredient) {
+                document.getElementById('ingredient-name').value = ingredient.name;
+                document.getElementById('ingredient-cost').value = ingredient.cost;
+                document.getElementById('ingredient-unit').value = ingredient.unit;
+                editingIngredientId = id;
+                document.getElementById('add-ingredient').textContent = 'Actualizar Ingrediente';
+            }
+        }
+        
+        function deleteIngredient(id) {
+            if (confirm('¿Estás seguro de que quieres eliminar este ingrediente?')) {
+                db.collection('ingredients').doc(id).delete()
+                    .then(() => {
+                        showMessage('ingredient-success', 'Ingrediente eliminado correctamente');
+                        loadIngredients();
+                    })
+                    .catch(error => {
+                        console.error('Error al eliminar ingrediente:', error);
+                        showMessage('ingredient-success', 'Error al eliminar ingrediente', 'error');
+                    });
+            }
+        }
+
+        // Funciones para tipos de croissant
+        document.getElementById('add-croissant-type').addEventListener('click', addCroissantType);
+        
+        function addCroissantType() {
+            const name = document.getElementById('croissant-type').value;
+            const price = parseFloat(document.getElementById('croissant-price').value);
+            const utilities = parseFloat(document.getElementById('croissant-utilities').value) || 0;
+            
+            if (!name || isNaN(price)) {
+                showMessage('ingredient-success', 'Por favor completa todos los campos obligatorios', 'error');
+                return;
+            }
+            
+            // Recopilar ingredientes seleccionados
+            const selectedIngredients = {};
+            const ingredientInputs = document.querySelectorAll('.ingredient-quantity');
+            
+            ingredientInputs.forEach(input => {
+                const ingredientId = input.dataset.ingredientId;
+                const quantity = parseFloat(input.value) || 0;
+                if (quantity > 0) {
+                    selectedIngredients[ingredientId] = quantity;
+                }
+            });
+            
+            const croissantType = {
+                name,
+                price,
+                utilities,
+                ingredients: selectedIngredients,
+                createdAt: new Date()
+            };
+            
+            if (editingCroissantTypeId) {
+                // Actualizar tipo existente
+                db.collection('croissantTypes').doc(editingCroissantTypeId).update(croissantType)
+                    .then(() => {
+                        showMessage('ingredient-success', 'Tipo de croissant actualizado correctamente');
+                        resetCroissantTypeForm();
+                        loadCroissantTypes();
+                    })
+                    .catch(error => {
+                        console.error('Error al actualizar tipo de croissant:', error);
+                        showMessage('ingredient-success', 'Error al actualizar tipo de croissant', 'error');
+                    });
+            } else {
+                // Añadir nuevo tipo
+                db.collection('croissantTypes').add(croissantType)
+                    .then(() => {
+                        showMessage('ingredient-success', 'Tipo de croissant añadido correctamente');
+                        resetCroissantTypeForm();
+                        loadCroissantTypes();
+                    })
+                    .catch(error => {
+                        console.error('Error al añadir tipo de croissant:', error);
+                        showMessage('ingredient-success', 'Error al añadir tipo de croissant', 'error');
+                    });
+            }
+        }
+        
+        function resetCroissantTypeForm() {
+            document.getElementById('croissant-type').value = '';
+            document.getElementById('croissant-price').value = '';
+            document.getElementById('croissant-utilities').value = '0';
+            document.querySelectorAll('.ingredient-quantity').forEach(input => {
+                input.value = '0';
+            });
+            editingCroissantTypeId = null;
+            document.getElementById('add-croissant-type').textContent = 'Añadir Tipo de Croissant';
+        }
+        
+        function loadCroissantTypes() {
+            db.collection('croissantTypes').orderBy('createdAt', 'desc').get()
+                .then(snapshot => {
+                    croissantTypes = [];
+                    const croissantTypesList = document.getElementById('croissant-types-list');
+                    croissantTypesList.innerHTML = '';
+                    
+                    snapshot.forEach(doc => {
+                        const croissantType = {
+                            id: doc.id,
+                            ...doc.data()
+                        };
+                        croissantTypes.push(croissantType);
+                        
+                        // Obtener nombres de ingredientes
+                        const ingredientNames = [];
+                        for (const ingredientId in croissantType.ingredients) {
+                            const ingredient = ingredients.find(i => i.id === ingredientId);
+                            if (ingredient) {
+                                ingredientNames.push(`${ingredient.name} (${croissantType.ingredients[ingredientId]} ${ingredient.unit})`);
+                            }
+                        }
+                        
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${croissantType.name}</td>
+                            <td>$${croissantType.price.toFixed(2)}</td>
+                            <td>$${croissantType.utilities.toFixed(2)}</td>
+                            <td>${ingredientNames.join(', ')}</td>
+                            <td class="actions">
+                                <button class="btn-edit" onclick="editCroissantType('${croissantType.id}')">Editar</button>
+                                <button class="btn-delete" onclick="deleteCroissantType('${croissantType.id}')">Eliminar</button>
+                            </td>
+                        `;
+                        croissantTypesList.appendChild(row);
+                    });
+                    
+                    // Actualizar el selector de tipos en la pestaña de croissants
+                    loadCroissantTypesSelect();
+                })
+                .catch(error => {
+                    console.error('Error al cargar tipos de croissant:', error);
+                });
+        }
+        
+        function editCroissantType(id) {
+            const croissantType = croissantTypes.find(ct => ct.id === id);
+            if (croissantType) {
+                document.getElementById('croissant-type').value = croissantType.name;
+                document.getElementById('croissant-price').value = croissantType.price;
+                document.getElementById('croissant-utilities').value = croissantType.utilities;
+                
+                // Establecer cantidades de ingredientes
+                document.querySelectorAll('.ingredient-quantity').forEach(input => {
+                    const ingredientId = input.dataset.ingredientId;
+                    input.value = croissantType.ingredients[ingredientId] || '0';
+                });
+                
+                editingCroissantTypeId = id;
+                document.getElementById('add-croissant-type').textContent = 'Actualizar Tipo de Croissant';
+            }
+        }
+        
+        function deleteCroissantType(id) {
+            if (confirm('¿Estás seguro de que quieres eliminar este tipo de croissant?')) {
+                db.collection('croissantTypes').doc(id).delete()
+                    .then(() => {
+                        showMessage('ingredient-success', 'Tipo de croissant eliminado correctamente');
+                        loadCroissantTypes();
+                    })
+                    .catch(error => {
+                        console.error('Error al eliminar tipo de croissant:', error);
+                        showMessage('ingredient-success', 'Error al eliminar tipo de croissant', 'error');
+                    });
+            }
+        }
+        
+        function updateCroissantIngredientsList() {
+            const container = document.getElementById('croissant-ingredients');
+            container.innerHTML = '';
+            
+            ingredients.forEach(ingredient => {
+                const div = document.createElement('div');
+                div.className = 'form-group';
+                div.innerHTML = `
+                    <label for="ingredient-${ingredient.id}">${ingredient.name} (${ingredient.unit}):</label>
+                    <input type="number" id="ingredient-${ingredient.id}" 
+                           class="ingredient-quantity" data-ingredient-id="${ingredient.id}" 
+                           step="0.01" min="0" value="0">
+                `;
+                container.appendChild(div);
+            });
+        }
+        
+        function loadCroissantTypesSelect() {
+            const select = document.getElementById('croissant-type-select');
+            select.innerHTML = '<option value="">Selecciona un tipo</option>';
+            
+            croissantTypes.forEach(type => {
+                const option = document.createElement('option');
+                option.value = type.id;
+                option.textContent = type.name;
+                select.appendChild(option);
+            });
+        }
+
+        // Funciones para la gestión de croissants
+        document.getElementById('add-croissant').addEventListener('click', addCroissant);
+        document.getElementById('clear-croissants').addEventListener('click', clearCroissants);
+        document.getElementById('show-history').addEventListener('click', showHistory);
+        document.getElementById('close-history').addEventListener('click', closeHistory);
+        
+        function addCroissant() {
+            const typeId = document.getElementById('croissant-type-select').value;
+            const quantity = parseInt(document.getElementById('croissant-quantity').value);
+            
+            if (!typeId || isNaN(quantity) || quantity <= 0) {
+                showMessage('croissant-success', 'Por favor selecciona un tipo y una cantidad válida', 'error');
+                return;
+            }
+            
+            const croissantType = croissantTypes.find(ct => ct.id === typeId);
+            if (!croissantType) {
+                showMessage('croissant-success', 'Tipo de croissant no encontrado', 'error');
+                return;
+            }
+            
+            // Calcular costo total
+            let cost = 0;
+            for (const ingredientId in croissantType.ingredients) {
+                const ingredient = ingredients.find(i => i.id === ingredientId);
+                if (ingredient) {
+                    cost += ingredient.cost * croissantType.ingredients[ingredientId];
+                }
+            }
+            
+            // Añadir gastos de luz y gas
+            cost += croissantType.utilities;
+            
+            const croissant = {
+                typeId,
+                typeName: croissantType.name,
+                quantity,
+                price: croissantType.price,
+                cost,
+                profit: croissantType.price - cost,
+                addedAt: new Date()
+            };
+            
+            currentCroissants.push(croissant);
+            updateCroissantList();
+            saveCurrentCroissants();
+            
+            showMessage('croissant-success', `${quantity} croissant(s) de ${croissantType.name} añadido(s)`);
+        }
+        
+        function updateCroissantList() {
+            const container = document.getElementById('croissant-list');
+            container.innerHTML = '';
+            
+            // Agrupar croissants por tipo
+            const grouped = {};
+            currentCroissants.forEach(croissant => {
+                if (!grouped[croissant.typeId]) {
+                    grouped[croissant.typeId] = {
+                        typeName: croissant.typeName,
+                        quantity: 0,
+                        totalPrice: 0,
+                        totalCost: 0,
+                        totalProfit: 0
+                    };
+                }
+                
+                grouped[croissant.typeId].quantity += croissant.quantity;
+                grouped[croissant.typeId].totalPrice += croissant.price * croissant.quantity;
+                grouped[croissant.typeId].totalCost += croissant.cost * croissant.quantity;
+                grouped[croissant.typeId].totalProfit += croissant.profit * croissant.quantity;
+            });
+            
+            // Mostrar cifras individuales
+            for (const typeId in grouped) {
+                const group = grouped[typeId];
+                const section = document.createElement('div');
+                section.className = 'croissant-section';
+                section.innerHTML = `
+                    <h3>${group.typeName}</h3>
+                    <p>Cantidad: ${group.quantity}</p>
+                    <p>Precio individual: $${(group.totalPrice / group.quantity).toFixed(2)}</p>
+                    <p>Costo individual: $${(group.totalCost / group.quantity).toFixed(2)}</p>
+                    <p>Ganancia individual: $${(group.totalProfit / group.quantity).toFixed(2)}</p>
+                    <p>Precio total: $${group.totalPrice.toFixed(2)}</p>
+                    <p>Ganancia total: $${group.totalProfit.toFixed(2)}</p>
+                    <div class="actions">
+                        <button onclick="editCroissantGroup('${typeId}')">Editar</button>
+                        <button onclick="removeCroissantGroup('${typeId}')">Eliminar</button>
+                    </div>
+                `;
+                container.appendChild(section);
+            }
+            
+            // Actualizar resumen total
+            updateTotalSummary();
+        }
+        
+        function updateTotalSummary() {
+            const container = document.getElementById('total-summary');
+            
+            let totalQuantity = 0;
+            let totalPrice = 0;
+            let totalProfit = 0;
+            
+            currentCroissants.forEach(croissant => {
+                totalQuantity += croissant.quantity;
+                totalPrice += croissant.price * croissant.quantity;
+                totalProfit += croissant.profit * croissant.quantity;
+            });
+            
+            container.innerHTML = `
+                <p>Cantidad TOTAL: ${totalQuantity}</p>
+                <p>Precio TOTAL: $${totalPrice.toFixed(2)}</p>
+                <p>Ganancia TOTAL: $${totalProfit.toFixed(2)}</p>
+            `;
+        }
+        
+        function editCroissantGroup(typeId) {
+            const newQuantity = prompt('Ingresa la nueva cantidad:');
+            if (newQuantity && !isNaN(newQuantity) && parseInt(newQuantity) >= 0) {
+                // Eliminar todos los croissants de este tipo
+                currentCroissants = currentCroissants.filter(c => c.typeId !== typeId);
+                
+                // Añadir la nueva cantidad si es mayor que 0
+                if (parseInt(newQuantity) > 0) {
+                    const croissantType = croissantTypes.find(ct => ct.id === typeId);
+                    if (croissantType) {
+                        // Calcular costo total
+                        let cost = 0;
+                        for (const ingredientId in croissantType.ingredients) {
+                            const ingredient = ingredients.find(i => i.id === ingredientId);
+                            if (ingredient) {
+                                cost += ingredient.cost * croissantType.ingredients[ingredientId];
+                            }
+                        }
+                        
+                        // Añadir gastos de luz y gas
+                        cost += croissantType.utilities;
+                        
+                        const croissant = {
+                            typeId,
+                            typeName: croissantType.name,
+                            quantity: parseInt(newQuantity),
+                            price: croissantType.price,
+                            cost,
+                            profit: croissantType.price - cost,
+                            addedAt: new Date()
+                        };
+                        
+                        currentCroissants.push(croissant);
+                    }
+                }
+                
+                updateCroissantList();
+                saveCurrentCroissants();
+                showMessage('croissant-success', 'Cantidad actualizada correctamente');
+            }
+        }
+        
+        function removeCroissantGroup(typeId) {
+            if (confirm('¿Estás seguro de que quieres eliminar todos los croissants de este tipo?')) {
+                currentCroissants = currentCroissants.filter(c => c.typeId !== typeId);
+                updateCroissantList();
+                saveCurrentCroissants();
+                showMessage('croissant-success', 'Croissants eliminados correctamente');
+            }
+        }
+        
+        function clearCroissants() {
+            if (confirm('¿Estás seguro de que quieres eliminar todos los croissants?')) {
+                currentCroissants = [];
+                updateCroissantList();
+                saveCurrentCroissants();
+                showMessage('croissant-success', 'Todos los croissants han sido eliminados');
+            }
+        }
+        
+        function saveCurrentCroissants() {
+            // Guardar en Firebase Realtime Database para acceso rápido
+            realtimeDb.ref('currentCroissants').set(currentCroissants)
+                .catch(error => {
+                    console.error('Error al guardar croissants:', error);
+                });
+        }
+        
+        function loadCurrentCroissants() {
+            realtimeDb.ref('currentCroissants').once('value')
+                .then(snapshot => {
+                    const data = snapshot.val();
+                    if (data) {
+                        currentCroissants = data;
+                        updateCroissantList();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al cargar croissants:', error);
+                });
+        }
+        
+        function showHistory() {
+            // Cargar historial desde Firestore
+            db.collection('dailyReports').orderBy('date', 'desc').limit(10).get()
+                .then(snapshot => {
+                    const historyContent = document.getElementById('history-content');
+                    historyContent.innerHTML = '';
+                    
+                    if (snapshot.empty) {
+                        historyContent.innerHTML = '<p>No hay historial disponible</p>';
+                    } else {
+                        snapshot.forEach(doc => {
+                            const report = doc.data();
+                            const div = document.createElement('div');
+                            div.className = 'history-item';
+                            div.innerHTML = `
+                                <h3>${report.date}</h3>
+                                <p>Total de ventas: $${report.totalSales.toFixed(2)}</p>
+                                <p>Total de ganancias: $${report.totalProfit.toFixed(2)}</p>
+                                <p>Cantidad total: ${report.totalQuantity}</p>
+                            `;
+                            historyContent.appendChild(div);
+                        });
+                    }
+                    
+                    document.getElementById('history-modal').classList.add('active');
+                })
+                .catch(error => {
+                    console.error('Error al cargar historial:', error);
+                    document.getElementById('history-content').innerHTML = '<p>Error al cargar el historial</p>';
+                });
+        }
+        
+        function closeHistory() {
+            document.getElementById('history-modal').classList.remove('active');
+        }
+
+        // Funciones para reportes
+        document.getElementById('generate-report').addEventListener('click', generateReport);
+        
+        function generateReport() {
+            const date = document.getElementById('report-date').value;
+            if (!date) {
+                alert('Por favor selecciona una fecha');
+                return;
+            }
+            
+            // En una implementación real, aquí buscarías los datos del día seleccionado
+            // Por ahora, usaremos los datos actuales como ejemplo
+            
+            const reportContent = document.getElementById('report-content');
+            reportContent.innerHTML = `
+                <h3>Reporte del ${date}</h3>
+                <p>Total de ventas: $${calculateTotalSales().toFixed(2)}</p>
+                <p>Total de ganancias: $${calculateTotalProfit().toFixed(2)}</p>
+                <p>Cantidad total: ${calculateTotalQuantity()}</p>
+                <h4>Detalle por tipo:</h4>
+                <div id="report-details"></div>
+            `;
+            
+            // Mostrar detalles por tipo
+            const detailsContainer = document.getElementById('report-details');
+            const grouped = groupCroissantsByType();
+            
+            for (const typeId in grouped) {
+                const group = grouped[typeId];
+                const div = document.createElement('div');
+                div.className = 'report-detail-item';
+                div.innerHTML = `
+                    <p><strong>${group.typeName}:</strong> ${group.quantity} unidades - $${group.totalPrice.toFixed(2)}</p>
+                `;
+                detailsContainer.appendChild(div);
+            }
+            
+            document.getElementById('download-pdf').style.display = 'inline-block';
+        }
+        
+        function calculateTotalSales() {
+            return currentCroissants.reduce((total, croissant) => {
+                return total + (croissant.price * croissant.quantity);
+            }, 0);
+        }
+        
+        function calculateTotalProfit() {
+            return currentCroissants.reduce((total, croissant) => {
+                return total + (croissant.profit * croissant.quantity);
+            }, 0);
+        }
+        
+        function calculateTotalQuantity() {
+            return currentCroissants.reduce((total, croissant) => {
+                return total + croissant.quantity;
+            }, 0);
+        }
+        
+        function groupCroissantsByType() {
+            const grouped = {};
+            currentCroissants.forEach(croissant => {
+                if (!grouped[croissant.typeId]) {
+                    grouped[croissant.typeId] = {
+                        typeName: croissant.typeName,
+                        quantity: 0,
+                        totalPrice: 0,
+                        totalCost: 0,
+                        totalProfit: 0
+                    };
+                }
+                
+                grouped[croissant.typeId].quantity += croissant.quantity;
+                grouped[croissant.typeId].totalPrice += croissant.price * croissant.quantity;
+                grouped[croissant.typeId].totalCost += croissant.cost * croissant.quantity;
+                grouped[croissant.typeId].totalProfit += croissant.profit * croissant.quantity;
+            });
+            
+            return grouped;
+        }
+
+        // Función auxiliar para mostrar mensajes
+        function showMessage(elementId, message, type = 'success') {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.classList.add('active');
+            
+            if (type === 'error') {
+                element.style.backgroundColor = '#f8d7da';
+                element.style.color = '#721c24';
+            } else {
+                element.style.backgroundColor = '#d4edda';
+                element.style.color = '#155724';
+            }
+            
+            setTimeout(() => {
+                element.classList.remove('active');
+            }, 3000);
+        }
+
+        // Inicializar la aplicación
+        document.addEventListener('DOMContentLoaded', () => {
+            loadIngredients();
+            loadCroissantTypes();
+            loadCurrentCroissants();
+            
+            // Establecer la fecha de hoy como valor predeterminado para el reporte
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('report-date').value = today;
+        });
+    </script>
+</body>
+</html>

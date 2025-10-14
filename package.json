@@ -1,0 +1,17 @@
+{
+  "name": "contabilidad-croissants",
+  "version": "1.0.0",
+  "description": "Sistema de contabilidad para croissants",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "path": "^0.12.7"
+  },
+  "keywords": ["contabilidad", "croissants", "nodejs"],
+  "author": "Tu Empresa",
+  "license": "MIT"
+}
